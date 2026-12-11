@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0C0C0C" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Multiplayer24</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #080808;
+      color: #FFFFFF;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-user-select: none;
+      user-select: none;
+      overscroll-behavior: none;
+    }
+    #unity-container {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100vw;
+      height: 100dvh;
+      background: #080808;
+    }
+    #unity-canvas {
+      display: block;
+      background: #080808;
+      touch-action: none;
+    }
+    #pwa-loader {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      background: #080808;
+      z-index: 20;
+      transition: opacity 0.35s ease;
+    }
+    #pwa-loader.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+    #pwa-logo {
+      width: min(260px, 64vw);
+      height: auto;
+      object-fit: contain;
+      opacity: 0;
+      transform: scale(0.96);
+      animation: logoIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes logoIn {
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+    #pwa-progress {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+    #pwa-progress.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    #pwa-track {
+      width: min(320px, 76vw);
+      height: 4px;
+      background: #2A2A2A;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    #pwa-fill {
+      width: 0%;
+      height: 100%;
+      background: #FFFFFF;
+      transition: width 0.12s ease-out;
+    }
+    #pwa-status {
+      font-size: 12px;
+      color: #9A9A9A;
+      max-width: min(460px, 86vw);
+      text-align: center;
+      line-height: 1.4;
+    }
+    #pwa-clear-cache {
+      margin-top: 2px;
+      background: none;
+      border: none;
+      padding: 4px 8px;
+      font: inherit;
+      font-size: 11px;
+      color: #666666;
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      transition: color 0.15s ease;
+    }
+    #pwa-clear-cache:hover {
+      color: #CCCCCC;
+    }
+    #pwa-clear-cache:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+  </style>
+</head>
+<body>
+  <div id="unity-container">
+    <canvas id="unity-canvas" tabindex="-1"></canvas>
+  </div>
+
+  <div id="pwa-loader">
+    <img id="pwa-logo" src="logo.png" alt="Multiplayer24" />
+    <div id="pwa-progress">
+      <div id="pwa-track"><div id="pwa-fill"></div></div>
+      <div id="pwa-status">Loading... 0%</div>
+      <button id="pwa-clear-cache" type="button">Clear cache</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", function () {
+          navigator.serviceWorker.register("./sw.js").catch(function () {});
+        });
+      }
+
+      var container = document.getElementById("unity-container");
+      var canvas = document.getElementById("unity-canvas");
+      var loader = document.getElementById("pwa-loader");
+      var progressGroup = document.getElementById("pwa-progress");
+      var fill = document.getElementById("pwa-fill");
+      var status = document.getElementById("pwa-status");
+      var clearBtn = document.getElementById("pwa-clear-cache");
+
+      function deleteUnityCacheDb() {
+        return new Promise(function (resolve) {
+          if (!("indexedDB" in window)) return resolve();
+          var timer = setTimeout(resolve, 400);
+          try {
+            var req = indexedDB.deleteDatabase("UnityCache");
+            req.onsuccess = req.onerror = req.onblocked = function () {
+              clearTimeout(timer);
+              resolve();
+            };
+          } catch (e) {
+            clearTimeout(timer);
+            resolve();
+          }
+        });
+      }
+
+      clearBtn.addEventListener("click", function () {
+        clearBtn.disabled = true;
+        status.textContent = "Clearing cache...";
+        var tasks = [deleteUnityCacheDb()];
+        if ("caches" in window) {
+          tasks.push(caches.keys().then(function (keys) {
+            return Promise.all(keys.map(function (k) { return caches.delete(k); }));
+          }));
+        }
+        if ("serviceWorker" in navigator) {
+          tasks.push(navigator.serviceWorker.getRegistrations().then(function (regs) {
+            return Promise.all(regs.map(function (r) { return r.unregister(); }));
+          }));
+        }
+        Promise.all(tasks).finally(function () {
+          window.location.reload();
+        });
+      });
+
+      var LOGO_BEAT_MS = 1000;
+      var logoDone = false;
+      var unityReady = false;
+
+      function tryDismissLoader() {
+        if (!logoDone || !unityReady) return;
+        loader.classList.add("hidden");
+        setTimeout(function () { loader.remove(); }, 380);
+      }
+
+      // Show logo briefly before revealing progress bar so fast loads don't flash it
+      setTimeout(function () {
+        logoDone = true;
+        if (unityReady) {
+          tryDismissLoader();
+        } else {
+          progressGroup.classList.add("visible");
+        }
+      }, LOGO_BEAT_MS);
+
+      var buildUrl = "Build";
+      var loaderUrl = buildUrl + "/Multiplayer24.loader.js";
+      var config = {
+        dataUrl: buildUrl + "/Multiplayer24.data.unityweb",
+        frameworkUrl: buildUrl + "/Multiplayer24.framework.js.unityweb",
+        codeUrl: buildUrl + "/Multiplayer24.wasm.unityweb",
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: "GGGimang",
+        productName: "Multiplayer24",
+        productVersion: "1.0.0",
+        matchWebGLToCanvasSize: true,
+        devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2)
+      };
+
+      // Fill landscape viewports; frame to 16:9 on tall/portrait screens
+      function syncCanvasSize() {
+        var vv = window.visualViewport;
+        var vw = vv ? vv.width : window.innerWidth;
+        var vh = vv ? vv.height : window.innerHeight;
+        container.style.width = vw + "px";
+        container.style.height = vh + "px";
+
+        var w = vw;
+        var h = vh;
+        if (vw < vh) {
+          w = vw;
+          h = Math.round(vw * 9 / 16);
+          if (h > vh) {
+            h = vh;
+            w = Math.round(vh * 16 / 9);
+          }
+        }
+        canvas.style.width = w + "px";
+        canvas.style.height = h + "px";
+      }
+      window.addEventListener("resize", syncCanvasSize);
+      window.addEventListener("orientationchange", function () { setTimeout(syncCanvasSize, 120); });
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener("resize", syncCanvasSize);
+      }
+      syncCanvasSize();
+
+      var script = document.createElement("script");
+      script.src = loaderUrl;
+      script.onload = function () {
+        createUnityInstance(canvas, config, function (progress) {
+          var pct = Math.round(progress * 100);
+          fill.style.width = pct + "%";
+          status.textContent = "Loading... " + pct + "%";
+        }).then(function () {
+          unityReady = true;
+          fill.style.width = "100%";
+          status.textContent = "Loading... 100%";
+          tryDismissLoader();
+        }).catch(function (err) {
+          progressGroup.classList.add("visible");
+          status.textContent = "Failed to load: " + err;
+        });
+      };
+      document.body.appendChild(script);
+    })();
+  </script>
+</body>
+</html>
