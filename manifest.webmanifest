@@ -1,9 +1,9 @@
 {
-  "name": "Multiplayer24",
-  "short_name": "Multiplayer24",
+  "name": "Make24 Multiplayer",
+  "short_name": "Make24 Multiplayer",
   "start_url": "./index.html",
   "display": "standalone",
-  "orientation": "landscape",
+  "orientation": "any",
   "background_color": "#080808",
   "theme_color": "#0C0C0C",
   "icons": [
