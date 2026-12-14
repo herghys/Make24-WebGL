@@ -8,6 +8,17 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Make24 Multiplayer</title>
+  <meta name="description" content="Four cards to make 24. Play solo or with up to 8 friends!" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Make 24 — Multiplayer Math Card Game" />
+  <meta property="og:description" content="Four cards to make 24. Play solo or with up to 8 friends!" />
+  <meta property="og:image" content="og-thumbnail.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Make 24 — Multiplayer Math Card Game" />
+  <meta name="twitter:description" content="Four cards to make 24. Play solo or with up to 8 friends!" />
+  <meta name="twitter:image" content="og-thumbnail.png" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" href="icon-192.png" />
@@ -139,10 +150,10 @@
   </div>
 
   <div id="pwa-loader">
-    <div id="pwa-logo-fallback">24</div>
+    <img id="pwa-logo" src="logo.png" alt="Make24 Multiplayer" />
     <div id="pwa-track"><div id="pwa-fill"></div></div>
     <div id="pwa-status">Loading... 0%</div>
-    
+    <img id="pwa-studio-logo" src="studio-logo.png" alt="Studio" />
     
   </div>
 
@@ -167,7 +178,7 @@
         streamingAssetsUrl: "StreamingAssets",
         companyName: "GGGimang",
         productName: "Make24 Multiplayer",
-        productVersion: "2.1.0",
+        productVersion: "2.1.1",
         matchWebGLToCanvasSize: true
       };
 
