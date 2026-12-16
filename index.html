@@ -175,6 +175,10 @@
         });
       }
       var canvas = document.getElementById("unity-canvas");
+      canvas.style.touchAction = "pinch-zoom";
+      canvas.addEventListener("wheel", function (e) {
+        if (e.ctrlKey) e.stopImmediatePropagation();
+      }, { capture: true });
       var loader = document.getElementById("pwa-loader");
       var fill = document.getElementById("pwa-fill");
       var status = document.getElementById("pwa-status");
@@ -188,7 +192,8 @@
         streamingAssetsUrl: "StreamingAssets",
         companyName: "GGGimang",
         productName: "Make24 Multiplayer",
-        productVersion: "2.3.0",
+        autoSyncPersistentDataPath: true,
+        productVersion: "2.3.1",
         matchWebGLToCanvasSize: true
       };
 

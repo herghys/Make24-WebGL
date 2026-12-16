@@ -1,4 +1,4 @@
-const CACHE_NAME = ("GGGimang-Make24 Multiplayer-2.3.0")
+const CACHE_NAME = ("GGGimang-Make24 Multiplayer-2.3.1")
   .toLowerCase()
   .replace(/[^a-z0-9._-]+/g, "-");
 const CORE_ASSETS = [
